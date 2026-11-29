@@ -1,0 +1,1216 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Radar Normativo — Desarrollo Seguro y Aplicaciones (Grupo 15)</title>
+  <style>
+    :root {
+      --bg-canvas: #0b0f17;
+      --bg-elevated: #111827;
+      --bg-card: #131b2b;
+      --bg-card-hover: #182236;
+      --bg-subcard: #0e1420;
+      --bg-glass: rgba(19, 27, 43, 0.86);
+      --border-subtle: #222e44;
+      --border-strong: #334566;
+
+      --text-primary: #e6edf7;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+
+      --accent-owasp: #38bdf8;
+      --accent-owasp-soft: rgba(56, 189, 248, 0.12);
+      --accent-owasp-border: rgba(56, 189, 248, 0.35);
+
+      --accent-iso: #34d399;
+      --accent-iso-soft: rgba(52, 211, 153, 0.12);
+      --accent-iso-border: rgba(52, 211, 153, 0.35);
+
+      --accent-cmmi: #fbbf24;
+      --accent-cmmi-soft: rgba(251, 191, 36, 0.12);
+      --accent-cmmi-border: rgba(251, 191, 36, 0.35);
+
+      --risk-color: #fda4af;
+      --risk-bg: rgba(244, 63, 94, 0.08);
+      --risk-border: rgba(244, 63, 94, 0.25);
+
+      --highlight-bg: #f59e0b;
+      --highlight-text: #0b0f17;
+
+      --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: "JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg-canvas);
+      background-image:
+        radial-gradient(circle at 12% 0%, rgba(56, 189, 248, 0.07), transparent 42%),
+        radial-gradient(circle at 88% 8%, rgba(52, 211, 153, 0.06), transparent 40%);
+      color: var(--text-primary);
+      line-height: 1.5;
+      min-height: 100vh;
+      padding-bottom: 72px;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      backdrop-filter: blur(14px);
+      background: var(--bg-glass);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .topbar-inner {
+      max-width: 1260px;
+      margin: 0 auto;
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-mark {
+      width: 36px;
+      height: 36px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.18), rgba(52, 211, 153, 0.18));
+      border: 1px solid var(--border-strong);
+      display: grid;
+      place-items: center;
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--accent-owasp);
+    }
+
+    .brand-title {
+      font-size: 1.04rem;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+    }
+
+    .brand-sub {
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+    }
+
+    .status-pill {
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      padding: 6px 12px;
+      border-radius: 999px;
+    }
+
+    .status-pill strong {
+      color: var(--text-primary);
+    }
+
+    .main {
+      max-width: 1260px;
+      margin: 0 auto;
+      padding: 26px 24px 0;
+    }
+
+    .controls-panel {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 26px;
+    }
+
+    .controls-top {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .segmented {
+      display: inline-flex;
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-subtle);
+      padding: 4px;
+      border-radius: 11px;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+
+    .seg-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-secondary);
+      padding: 7px 14px;
+      border-radius: 8px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: all 0.15s ease;
+    }
+
+    .seg-btn:hover {
+      color: var(--text-primary);
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+    }
+    .dot-all { background: #cbd5e1; }
+    .dot-owasp { background: var(--accent-owasp); box-shadow: 0 0 8px var(--accent-owasp); }
+    .dot-iso { background: var(--accent-iso); box-shadow: 0 0 8px var(--accent-iso); }
+    .dot-cmmi { background: var(--accent-cmmi); box-shadow: 0 0 8px var(--accent-cmmi); }
+
+    .seg-btn.active[data-framework="ALL"] {
+      background: #1e293b;
+      color: #f8fafc;
+      border-color: var(--border-strong);
+    }
+    .seg-btn.active[data-framework="OWASP Top 10"] {
+      background: var(--accent-owasp-soft);
+      color: var(--accent-owasp);
+      border-color: var(--accent-owasp-border);
+    }
+    .seg-btn.active[data-framework="ISO/IEC 27034"] {
+      background: var(--accent-iso-soft);
+      color: var(--accent-iso);
+      border-color: var(--accent-iso-border);
+    }
+    .seg-btn.active[data-framework="CMMI"] {
+      background: var(--accent-cmmi-soft);
+      color: var(--accent-cmmi);
+      border-color: var(--accent-cmmi-border);
+    }
+
+    .search-box {
+      position: relative;
+      flex: 1 1 340px;
+    }
+
+    .search-input {
+      width: 100%;
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+      padding: 11px 68px 11px 15px;
+      border-radius: 10px;
+      font-size: 0.94rem;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .search-input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .search-input:focus {
+      border-color: var(--accent-owasp);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.14);
+    }
+
+    .kbd-hint {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      padding: 2px 6px;
+      border-radius: 5px;
+      pointer-events: none;
+    }
+
+    .clear-btn {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: #1e293b;
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      font-size: 0.95rem;
+      line-height: 1;
+      cursor: pointer;
+      display: none;
+    }
+
+    .clear-btn:hover {
+      color: var(--text-primary);
+      border-color: var(--border-strong);
+    }
+
+    .chips-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .chips-label {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .chips-counter {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--text-muted);
+    }
+
+    .chips-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      align-items: center;
+    }
+
+    .chip {
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 0.79rem;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .chip:hover {
+      color: var(--text-primary);
+      border-color: var(--border-strong);
+      transform: translateY(-1px);
+    }
+
+    .chip.active {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: var(--accent-owasp);
+      color: var(--accent-owasp);
+      font-weight: 600;
+    }
+
+    .group-section {
+      margin-bottom: 34px;
+    }
+
+    .group-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .group-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .group-title[data-marco="OWASP Top 10"] { color: var(--accent-owasp); }
+    .group-title[data-marco="ISO/IEC 27034"] { color: var(--accent-iso); }
+    .group-title[data-marco="CMMI"] { color: var(--accent-cmmi); }
+
+    .group-count {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+      align-items: stretch;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 18px 20px;
+      transition: border-color 0.16s ease, background-color 0.16s ease, transform 0.16s ease;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .card::before {
+      content: "";
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 4px;
+    }
+
+    .card[data-marco="OWASP Top 10"]::before { background: var(--accent-owasp); }
+    .card[data-marco="ISO/IEC 27034"]::before { background: var(--accent-iso); }
+    .card[data-marco="CMMI"]::before { background: var(--accent-cmmi); }
+
+    .card:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--border-strong);
+      transform: translateY(-2px);
+    }
+
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .meta-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .code-badge {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+    }
+
+    .card[data-marco="OWASP Top 10"] .code-badge {
+      color: var(--accent-owasp);
+      background: var(--accent-owasp-soft);
+      border-color: var(--accent-owasp-border);
+    }
+    .card[data-marco="ISO/IEC 27034"] .code-badge {
+      color: var(--accent-iso);
+      background: var(--accent-iso-soft);
+      border-color: var(--accent-iso-border);
+    }
+    .card[data-marco="CMMI"] .code-badge {
+      color: var(--accent-cmmi);
+      background: var(--accent-cmmi-soft);
+      border-color: var(--accent-cmmi-border);
+    }
+
+    .focus-tag {
+      font-size: 0.73rem;
+      color: var(--text-muted);
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-subtle);
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+
+    .copy-btn {
+      background: transparent;
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+      font-size: 0.71rem;
+      padding: 4px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .copy-btn:hover {
+      color: var(--text-primary);
+      border-color: var(--border-strong);
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .copy-btn.copied {
+      color: var(--accent-iso);
+      border-color: var(--accent-iso-border);
+      background: var(--accent-iso-soft);
+    }
+
+    .card-title {
+      font-size: 1.01rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1.35;
+    }
+
+    .field-block {
+      background: var(--bg-subcard);
+      border: 1px solid var(--border-subtle);
+      border-radius: 9px;
+      padding: 9px 12px;
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+    }
+
+    .field-block.risk-block {
+      background: var(--risk-bg);
+      border-color: var(--risk-border);
+    }
+
+    .field-label {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-primary);
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    .risk-block .field-label {
+      color: var(--risk-color);
+    }
+
+    .evidence-list {
+      margin: 0;
+      padding-left: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .evidence-list li {
+      line-height: 1.4;
+    }
+
+    .card-keywords {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      margin-top: auto;
+      padding-top: 4px;
+    }
+
+    .card-keywords span {
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+
+    mark {
+      background-color: var(--highlight-bg);
+      color: var(--highlight-text);
+      font-weight: 600;
+      padding: 0 3px;
+      border-radius: 3px;
+    }
+
+    .empty-state {
+      background: var(--bg-card);
+      border: 1px dashed var(--border-strong);
+      border-radius: 14px;
+      padding: 48px 24px;
+      text-align: center;
+      color: var(--text-secondary);
+    }
+
+    @media (max-width: 900px) {
+      .cards-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .topbar-inner, .main {
+        padding-left: 14px;
+        padding-right: 14px;
+      }
+      .kbd-hint {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark">G15</div>
+        <div>
+          <div class="brand-title">Radar Normativo · Desarrollo Seguro y Aplicaciones</div>
+          <div class="brand-sub">Grupo 15 · OWASP Top 10 · ISO/IEC 27034 · CMMI</div>
+        </div>
+      </div>
+      <div class="status-pill" id="resultsCount">Cargando...</div>
+    </div>
+  </header>
+
+  <main class="main">
+    <section class="controls-panel">
+      <div class="controls-top">
+        <div class="segmented" id="frameworkTabs">
+          <button class="seg-btn active" data-framework="ALL">
+            <span class="dot dot-all"></span>Todos los marcos
+          </button>
+          <button class="seg-btn" data-framework="OWASP Top 10">
+            <span class="dot dot-owasp"></span>OWASP Top 10
+          </button>
+          <button class="seg-btn" data-framework="ISO/IEC 27034">
+            <span class="dot dot-iso"></span>ISO/IEC 27034
+          </button>
+          <button class="seg-btn" data-framework="CMMI">
+            <span class="dot dot-cmmi"></span>CMMI
+          </button>
+        </div>
+
+        <div class="search-box">
+          <input
+            type="text"
+            id="searchInput"
+            class="search-input"
+            placeholder="Buscar numeral, control, evidencia, técnica o riesgo (ej. SQLi, IDOR, ASMP, git, UAT)..."
+            autocomplete="off"
+          />
+          <span class="kbd-hint">/</span>
+          <button id="clearBtn" class="clear-btn" title="Limpiar búsqueda">&times;</button>
+        </div>
+      </div>
+
+      <div class="chips-header">
+        <span class="chips-label">Índice interactivo de palabras clave</span>
+        <span class="chips-counter" id="chipsCounter"></span>
+      </div>
+      <div class="chips-row" id="chipsContainer"></div>
+    </section>
+
+    <div id="resultsContainer"></div>
+  </main>
+
+  <script>
+    const CRITERIOS = [
+      {
+        marco: "OWASP Top 10",
+        codigo: "OWASP A01:2021",
+        enfoque: "Autorización y Acceso",
+        titulo: "Broken Access Control (Pérdida de Control de Acceso)",
+        objetivo: "Garantizar que los usuarios operen estrictamente dentro de sus permisos asignados, impidiendo el acceso o modificación no autorizada de recursos.",
+        evidencias: [
+          "Matriz de roles y permisos por endpoint/funcionalidad.",
+          "Código fuente de middlewares de autorización en backend.",
+          "Configuración de políticas CORS y control de tokens de sesión."
+        ],
+        tecnica: "Re-ejecución mediante pruebas de acceso cruzado entre perfiles (IDOR / escalamiento vertical) e inspección de reglas de rutas en el servidor.",
+        riesgo: "Exposición, alteración o borrado de datos confidenciales de otros usuarios y toma de control de funciones administrativas.",
+        keywords: ["control de acceso", "permisos", "roles", "idor", "autorizacion", "privilegios", "cors", "jwt"]
+      },
+      {
+        marco: "OWASP Top 10",
+        codigo: "OWASP A02:2021",
+        enfoque: "Criptografía y Secretos",
+        titulo: "Cryptographic Failures (Fallas Criptográficas)",
+        objetivo: "Proteger la confidencialidad e integridad de datos sensibles en tránsito y en reposo mediante algoritmos criptográficos vigentes y gestión segura de llaves.",
+        evidencias: [
+          "Certificados TLS vigentes y configuración de cifrado en servidores/API.",
+          "Esquema de almacenamiento de contraseñas (hash con sal: Argon2/bcrypt).",
+          "Gestor de secretos o variables de entorno sin claves quemadas en repositorio."
+        ],
+        tecnica: "Inspección de repositorio (escaneo automatizado de secretos), análisis de tráfico TLS y revisión de algoritmos en código.",
+        riesgo: "Interceptación de tráfico (MitM), robo masivo de contraseñas en texto claro y compromiso de llaves de integración.",
+        keywords: ["cifrado", "encriptacion", "tls", "https", "contrasenas", "hash", "secretos", "datos sensibles"]
+      },
+      {
+        marco: "OWASP Top 10",
+        codigo: "OWASP A03:2021",
+        enfoque: "Validación de Entradas",
+        titulo: "Injection (Inyección SQL, NoSQL, Comandos y XSS)",
+        objetivo: "Prevenir que datos no confiables enviados por el usuario sean interpretados como comandos ejecutables o código malicioso en el navegador.",
+        evidencias: [
+          "Uso de consultas parametrizadas (Prepared Statements) u ORM seguro.",
+          "Reglas de validación de esquema en backend y sanitización de salidas HTML.",
+          "Reportes recientes de análisis estático (SAST) y dinámico (DAST)."
+        ],
+        tecnica: "Inspección de código fuente en capas de acceso a datos y pruebas de penetración con cargas útiles (payloads) SQLi y XSS.",
+        riesgo: "Extracción o destrucción completa de la base de datos, ejecución remota de código en servidor y secuestro de sesiones de usuarios.",
+        keywords: ["inyeccion sql", "sqli", "xss", "sanitizacion", "validacion de entradas", "consultas parametrizadas", "orm"]
+      },
+      {
+        marco: "OWASP Top 10",
+        codigo: "OWASP A04:2021",
+        enfoque: "Arquitectura Segura",
+        titulo: "Insecure Design (Diseño Inseguro)",
+        objetivo: "Incorporar controles preventivos desde la fase de diseño arquitectónico para mitigar fallas estructurales y abuso de la lógica de negocio.",
+        evidencias: [
+          "Documentación de modelado de amenazas (Threat Modeling) de flujos críticos.",
+          "Criterios de seguridad y casos de abuso en historias de usuario.",
+          "Configuración de límites de tasa (rate limiting) y segregación de capas."
+        ],
+        tecnica: "Inspección documental de diagramas de arquitectura y pruebas funcionales orientadas al abuso de reglas de negocio.",
+        riesgo: "Fraude automatizado, evasión de flujos de aprobación o pago y fallas arquitectónicas costosas de remediar en producción.",
+        keywords: ["arquitectura", "diseno seguro", "modelado de amenazas", "rate limiting", "logica de negocio"]
+      },
+      {
+        marco: "OWASP Top 10",
+        codigo: "OWASP A05:2021",
+        enfoque: "Endurecimiento",
+        titulo: "Security Misconfiguration (Configuración de Seguridad Incorrecta)",
+        objetivo: "Asegurar que servidores, frameworks, contenedores y servicios cloud operen bajo una línea base endurecida y sin opciones inseguras por defecto.",
+        evidencias: [
+          "Archivos de configuración de producción con modo debug desactivado.",
+          "Listado de cuentas administrativas y eliminación de usuarios por defecto.",
+          "Cabeceras HTTP de seguridad activas (CSP, HSTS, X-Frame-Options)."
+        ],
+        tecnica: "Inspección de configuraciones en ambientes productivos y verificación automatizada de cabeceras y puertos expuestos.",
+        riesgo: "Filtración de trazas de error con rutas/credenciales internas y acceso no autorizado mediante configuraciones predeterminadas.",
+        keywords: ["configuracion", "hardening", "debug", "cabeceras", "csp", "servidores", "nube"]
+      },
+      {
+        marco: "OWASP Top 10",
+        codigo: "OWASP A06:2021",
+        enfoque: "Dependencias",
+        titulo: "Vulnerable and Outdated Components (Componentes Vulnerables)",
+        objetivo: "Mantener el inventario de librerías y componentes de terceros libre de vulnerabilidades conocidas (CVE) y versiones sin soporte.",
+        evidencias: [
+          "Inventario de dependencias (package-lock, composer.lock, requirements) o SBOM.",
+          "Reportes de herramientas SCA (Software Composition Analysis).",
+          "Política y bitácora de aplicación de parches de seguridad."
+        ],
+        tecnica: "Ejecución de análisis automatizado (CAATs/SCA) sobre manifiestos de dependencias e inspección de versiones en producción.",
+        riesgo: "Explotación directa de vulnerabilidades públicas documentadas en librerías externas sin necesidad de descubrir fallos propios.",
+        keywords: ["dependencias", "librerias", "componentes", "parches", "actualizaciones", "cve", "sca"]
+      },
+      {
+        marco: "OWASP Top 10",
+        codigo: "OWASP A07:2021",
+        enfoque: "Identidad y Sesión",
+        titulo: "Identification and Authentication Failures (Fallas de Autenticación)",
+        objetivo: "Verificar de forma robusta la identidad del usuario y proteger el ciclo de vida completo de las sesiones y tokens de acceso.",
+        evidencias: [
+          "Configuración de autenticación multifactor (MFA) y bloqueo ante fuerza bruta.",
+          "Parámetros de expiración, firma e invalidación de tokens JWT/sesión.",
+          "Flujo seguro de recuperación y cambio de contraseñas."
+        ],
+        tecnica: "Pruebas de intento de fuerza bruta, verificación de caducidad/revocación de tokens tras cierre de sesión e inspección de políticas.",
+        riesgo: "Suplantación de identidad de usuarios o administradores mediante relleno de credenciales (credential stuffing) o robo de sesión.",
+        keywords: ["autenticacion", "tokens", "jwt", "mfa", "sesiones", "fuerza bruta", "identidad"]
+      },
+      {
+        marco: "OWASP Top 10",
+        codigo: "OWASP A08:2021",
+        enfoque: "Integridad CI/CD",
+        titulo: "Software and Data Integrity Failures (Fallas de Integridad)",
+        objetivo: "Preservar la integridad del código, los pipelines de despliegue CI/CD y los datos serializados frente a modificaciones no autorizadas.",
+        evidencias: [
+          "Configuración de pipelines CI/CD con control de acceso y aprobación.",
+          "Verificación de firmas digitales o checksums en artefactos y paquetes.",
+          "Validación estricta de tipos antes de deserializar objetos externos."
+        ],
+        tecnica: "Inspección de permisos y pasos del pipeline de despliegue y revisión de código en puntos de deserialización.",
+        riesgo: "Inyección de código malicioso en la cadena de compilación/despliegue o ejecución remota de código vía deserialización insegura.",
+        keywords: ["integridad", "ci/cd", "deserializacion", "pipeline", "firmas", "artefactos"]
+      },
+      {
+        marco: "OWASP Top 10",
+        codigo: "OWASP A09:2021",
+        enfoque: "Trazabilidad y Logs",
+        titulo: "Security Logging and Monitoring Failures (Registro y Monitoreo)",
+        objetivo: "Garantizar la detección oportuna y trazabilidad forense de eventos críticos de seguridad mediante registros íntegros y alertas activas.",
+        evidencias: [
+          "Muestra de logs de eventos críticos (login fallido, cambio de roles, errores).",
+          "Política de retención, sincronización horaria (NTP) y protección contra borrado.",
+          "Reglas de alerta configuradas en SIEM o sistema de monitoreo."
+        ],
+        tecnica: "Re-ejecución de eventos de prueba (intentos fallidos/cambios) verificando su registro en bitácora y generación de alerta.",
+        riesgo: "Incapacidad para detectar intrusiones en curso, investigar incidentes o atribuir acciones indebidas a un usuario específico.",
+        keywords: ["logs", "bitacoras", "monitoreo", "auditoria", "trazabilidad", "alertas", "incidentes"]
+      },
+      {
+        marco: "OWASP Top 10",
+        codigo: "OWASP A10:2021",
+        enfoque: "Peticiones Servidor",
+        titulo: "Server-Side Request Forgery (SSRF)",
+        objetivo: "Impedir que el servidor realice peticiones HTTP hacia destinos internos o no autorizados manipulados por entradas externas.",
+        evidencias: [
+          "Listas blancas (allowlists) de dominios/IP permitidos en integraciones.",
+          "Bloqueo de acceso a rangos privados y servicios de metadatos cloud.",
+          "Reglas de segmentación de red saliente (egress filtering)."
+        ],
+        tecnica: "Inspección de código en módulos que consumen URLs externas (webhooks, importadores) y pruebas con direcciones internas.",
+        riesgo: "Escaneo de la red interna desde el servidor y robo de credenciales temporales de instancia en entornos cloud.",
+        keywords: ["ssrf", "url", "peticiones remotas", "webhooks", "metadatos", "listas blancas"]
+      },
+      {
+        marco: "ISO/IEC 27034",
+        codigo: "ISO/IEC 27034-1",
+        enfoque: "Gobernanza SDLC",
+        titulo: "Descripción General y Conceptos de Seguridad de Aplicaciones",
+        objetivo: "Integrar formalmente la seguridad en todas las fases del ciclo de vida de desarrollo de software (SDLC) con roles y niveles de confianza definidos.",
+        evidencias: [
+          "Política o estándar institucional de desarrollo seguro vigente.",
+          "Matriz RACI de responsabilidades de seguridad en proyectos de software.",
+          "Definición de niveles de confianza (Level of Trust) por criticidad de app."
+        ],
+        tecnica: "Inspección documental del marco metodológico SDLC e indagación con líderes técnicos sobre puertas de calidad (security gates).",
+        riesgo: "Controles de seguridad improvisados o tardíos que incrementan vulnerabilidades en producción y retrabajos de ingeniería.",
+        keywords: ["sdlc", "ciclo de vida", "gobernanza", "roles", "politicas", "seguridad de aplicaciones"]
+      },
+      {
+        marco: "ISO/IEC 27034",
+        codigo: "ISO/IEC 27034-2",
+        enfoque: "Marco Normativo (ONF)",
+        titulo: "Marco Normativo de la Organización (ONF)",
+        objetivo: "Centralizar en un repositorio único las leyes, regulaciones, políticas internas y buenas prácticas aplicables a todas las aplicaciones.",
+        evidencias: [
+          "Repositorio centralizado del Marco Normativo de la Organización (ONF).",
+          "Mapeo de requisitos legales/regulatorios aplicables al software.",
+          "Registro de revisión y actualización periódica del catálogo normativo."
+        ],
+        tecnica: "Inspección del repositorio normativo y verificación de consistencia frente a requisitos legales y estándares internos.",
+        riesgo: "Incumplimiento regulatorio por desconocimiento de normas aplicables o aplicación desigual de criterios entre equipos.",
+        keywords: ["onf", "normativa", "estandares", "cumplimiento", "regulacion", "repositorio"]
+      },
+      {
+        marco: "ISO/IEC 27034",
+        codigo: "ISO/IEC 27034-3",
+        enfoque: "Gestión (ASMP)",
+        titulo: "Proceso de Gestión de Seguridad de Aplicaciones (ASMP)",
+        objetivo: "Ejecutar un proceso repetible para especificar requisitos de seguridad por aplicación, evaluar riesgos y seleccionar controles pertinentes.",
+        evidencias: [
+          "Matriz de riesgos específica de la aplicación auditada.",
+          "Marco Normativo de la Aplicación (ANF) derivado del ONF.",
+          "Actas de aceptación formal de riesgos residuales."
+        ],
+        tecnica: "Inspección de expedientes de proyecto verificando la trazabilidad entre riesgos identificados y controles seleccionados.",
+        riesgo: "Aplicaciones críticas desplegadas sin análisis de riesgos ni controles proporcionales a la sensibilidad de sus datos.",
+        keywords: ["asmp", "anf", "gestion de riesgos", "requisitos de seguridad", "controles", "evaluacion"]
+      },
+      {
+        marco: "ISO/IEC 27034",
+        codigo: "ISO/IEC 27034-5",
+        enfoque: "Controles (ASC)",
+        titulo: "Protocolos y Estructura de Datos de Controles (ASC)",
+        objetivo: "Estandarizar cada Control de Seguridad de la Aplicación (ASC) con criterios técnicos verificables, contexto de uso y evidencia esperada.",
+        evidencias: [
+          "Fichas técnicas de Controles de Seguridad de la Aplicación (ASC).",
+          "Criterios de verificación y resultados de pruebas por cada ASC.",
+          "Mapeo de controles hacia herramientas de validación automática."
+        ],
+        tecnica: "Inspección de fichas ASC y re-ejecución de pruebas de verificación sobre una muestra de controles implementados.",
+        riesgo: "Ambigüedad en la implementación técnica de controles que impide auditar objetivamente su eficacia real.",
+        keywords: ["asc", "controles tecnicos", "evidencia", "verificacion", "especificacion"]
+      },
+      {
+        marco: "ISO/IEC 27034",
+        codigo: "ISO/IEC 27034-6",
+        enfoque: "Contextos Específicos",
+        titulo: "Guía de Estudio de Casos y Aplicaciones Específicas",
+        objetivo: "Adaptar los controles de seguridad a la arquitectura y metodología real del proyecto (web, móvil, cloud, legado o desarrollo ágiles).",
+        evidencias: [
+          "Guías de seguridad adaptadas al stack tecnológico del proyecto.",
+          "Registro de excepciones técnicas justificadas y aprobadas.",
+          "Evidencia de integración de controles ASC en sprints ágiles."
+        ],
+        tecnica: "Indagación con arquitectos e inspección de guías técnicas frente a la arquitectura real desplegada.",
+        riesgo: "Controles obsoletos o inaplicables que generan falsa sensación de seguridad en arquitecturas modernas o ágiles.",
+        keywords: ["agil", "aplicaciones web", "movil", "legado", "nivel de confianza", "adaptacion"]
+      },
+      {
+        marco: "ISO/IEC 27034",
+        codigo: "ISO/IEC 27034-7",
+        enfoque: "Aseguramiento Cambios",
+        titulo: "Marco de Predicción de Aseguramiento (Assurance Prediction)",
+        objetivo: "Mantener el nivel de confianza de seguridad tras cambios, actualizaciones o migraciones sin requerir re-auditar toda la aplicación.",
+        evidencias: [
+          "Análisis de impacto de seguridad en solicitudes de cambio/releases.",
+          "Matriz de relación entre módulos modificados y controles ASC afectados.",
+          "Resultados de pruebas de regresión de seguridad tras actualizaciones."
+        ],
+        tecnica: "Inspección de una muestra de cambios recientes verificando la re-evaluación de los controles impactados.",
+        riesgo: "Degradación silenciosa de la postura de seguridad tras mantenimientos evolutivos o parches urgentes.",
+        keywords: ["cambios", "mantenimiento", "migracion", "aseguramiento", "impacto", "regresion"]
+      },
+      {
+        marco: "CMMI",
+        codigo: "CMMI-REQM",
+        enfoque: "Requisitos",
+        titulo: "Gestión de Requisitos (Requirements Management)",
+        objetivo: "Asegurar que los requisitos funcionales y no funcionales estén documentados, aprobados, versionados y trazados hasta las pruebas.",
+        evidencias: [
+          "Especificación de requisitos o backlog priorizado y aprobado.",
+          "Matriz de trazabilidad bidireccional (requisito <-> código <-> prueba).",
+          "Registro de control de cambios sobre el alcance aprobado."
+        ],
+        tecnica: "Inspección de la matriz de trazabilidad tomando una muestra de requisitos hasta sus casos de prueba ejecutados.",
+        riesgo: "Desarrollo de funcionalidades no autorizadas, omisión de requisitos críticos y pérdida de control sobre cambios de alcance.",
+        keywords: ["requisitos", "trazabilidad", "alcance", "cambios de requisitos", "documentacion"]
+      },
+      {
+        marco: "CMMI",
+        codigo: "CMMI-CM",
+        enfoque: "Configuración y Cambios",
+        titulo: "Gestión de la Configuración (Configuration Management)",
+        objetivo: "Controlar la integridad de los artefactos de software mediante versionado, aprobación de cambios y segregación de ambientes.",
+        evidencias: [
+          "Política de ramas y permisos en repositorio Git (ramas protegidas).",
+          "Historial de Pull Requests aprobados y etiquetas de releases.",
+          "Evidencia de segregación entre ambientes Desarrollo, QA y Producción."
+        ],
+        tecnica: "Inspección de configuraciones del repositorio de código y muestreo de despliegues verificando aprobaciones previas.",
+        riesgo: "Pases a producción no autorizados, pérdida de versiones estables y conflictos de código sin trazabilidad.",
+        keywords: ["gestion de cambios", "control de versiones", "git", "ambientes", "produccion", "despliegue", "segregacion"]
+      },
+      {
+        marco: "CMMI",
+        codigo: "CMMI-VER",
+        enfoque: "Verificación Técnica",
+        titulo: "Verificación (Verification)",
+        objetivo: "Comprobar que el software cumple con las especificaciones técnicas y estándares de codificación antes de su liberación.",
+        evidencias: [
+          "Registros de revisiones de pares (Code Review) en Pull Requests.",
+          "Reportes de ejecución y cobertura de pruebas unitarias.",
+          "Resultados de análisis estático de calidad y seguridad (SonarQube/SAST)."
+        ],
+        tecnica: "Inspección de registros de revisión de código y verificación de umbrales de calidad (Quality Gates) en CI.",
+        riesgo: "Paso de defectos lógicos, deuda técnica severa y vulnerabilidades evitables hacia etapas finales o producción.",
+        keywords: ["verificacion", "code review", "revision de codigo", "pruebas unitarias", "sast", "calidad"]
+      },
+      {
+        marco: "CMMI",
+        codigo: "CMMI-VAL",
+        enfoque: "Validación y UAT",
+        titulo: "Validación (Validation)",
+        objetivo: "Demostrar que el producto terminado satisface el uso previsto por el negocio y los usuarios finales en un entorno representativo.",
+        evidencias: [
+          "Plan y casos de prueba funcionales y de aceptación de usuario (UAT).",
+          "Bitácora de defectos detectados con evidencia de corrección y cierre.",
+          "Acta o aprobación formal de aceptación previa al paso a producción."
+        ],
+        tecnica: "Inspección de evidencias de ejecución UAT y verificación del cierre de defectos críticos antes de la salida en vivo.",
+        riesgo: "Entrega de aplicaciones que no resuelven los procesos del negocio o generan fallas operativas críticas al usuario.",
+        keywords: ["validacion", "pruebas", "qa", "uat", "aceptacion", "testing"]
+      },
+      {
+        marco: "CMMI",
+        codigo: "CMMI-PPQA",
+        enfoque: "Aseguramiento Calidad",
+        titulo: "Aseguramiento de Calidad del Proceso y Producto (PPQA)",
+        objetivo: "Evaluar de forma objetiva e independiente el cumplimiento de los procesos y estándares establecidos durante el desarrollo.",
+        evidencias: [
+          "Listas de chequeo e informes de auditoría interna de calidad (QA).",
+          "Registro de no conformidades detectadas en procesos o entregables.",
+          "Seguimiento y cierre de planes de acción correctiva."
+        ],
+        tecnica: "Inspección de informes de aseguramiento de calidad e indagación sobre el escalamiento de incumplimientos.",
+        riesgo: "Incumplimiento sistemático de metodologías internas sin visibilidad gerencial ni acciones correctivas oportunas.",
+        keywords: ["calidad", "qa", "no conformidades", "auditoria interna", "procesos", "cumplimiento"]
+      },
+      {
+        marco: "CMMI",
+        codigo: "CMMI-RSKM",
+        enfoque: "Gestión de Riesgos",
+        titulo: "Gestión de Riesgos del Proyecto (Risk Management)",
+        objetivo: "Identificar, analizar y mitigar proactivamente riesgos técnicos, operativos y de cronograma antes de que afecten la entrega.",
+        evidencias: [
+          "Matriz de riesgos del proyecto con probabilidad, impacto y responsable.",
+          "Planes de mitigación y contingencia documentados.",
+          "Actas de seguimiento periódico del estado de los riesgos."
+        ],
+        tecnica: "Inspección documental de la matriz de riesgos y verificación de ejecución de controles mitigantes activos.",
+        riesgo: "Materialización de fallos técnicos imprevistos, retrasos críticos o indisponibilidad por falta de contingencia.",
+        keywords: ["riesgos", "matriz de riesgos", "mitigacion", "impacto", "deuda tecnica"]
+      },
+      {
+        marco: "CMMI",
+        codigo: "CMMI-PI",
+        enfoque: "Integración",
+        titulo: "Integración del Producto (Product Integration)",
+        objetivo: "Asegurar el ensamblaje ordenado y compatible de módulos internos, microservicios y APIs de terceros.",
+        evidencias: [
+          "Documentación de contratos de interfaz / especificaciones OpenAPI.",
+          "Resultados de pruebas de integración entre servicios y componentes.",
+          "Plan y secuencia controlada de ensamblaje y despliegue."
+        ],
+        tecnica: "Inspección de pruebas de integración y verificación de manejo de errores y compatibilidad entre interfaces.",
+        riesgo: "Caídas en cascada, pérdida de integridad transaccional o incompatibilidades al conectar servicios en producción.",
+        keywords: ["integracion", "apis", "microservicios", "interfaces", "modulos", "compatibilidad"]
+      }
+    ];
+
+    const SUGGESTED_CHIPS = [
+      "control de acceso",
+      "IDOR",
+      "cifrado",
+      "inyección SQL",
+      "XSS",
+      "configuración",
+      "dependencias",
+      "tokens",
+      "CI/CD",
+      "logs",
+      "SSRF",
+      "SDLC",
+      "ONF",
+      "ASMP",
+      "ASC",
+      "trazabilidad",
+      "gestión de cambios",
+      "code review",
+      "UAT",
+      "riesgos"
+    ];
+
+    let activeFramework = "ALL";
+    let searchQuery = "";
+
+    const tabsContainer = document.getElementById("frameworkTabs");
+    const searchInput = document.getElementById("searchInput");
+    const clearBtn = document.getElementById("clearBtn");
+    const chipsContainer = document.getElementById("chipsContainer");
+    const chipsCounter = document.getElementById("chipsCounter");
+    const resultsCount = document.getElementById("resultsCount");
+    const resultsContainer = document.getElementById("resultsContainer");
+
+    function normalizeText(str) {
+      return String(str || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .trim();
+    }
+
+    function escapeRegExp(str) {
+      return String(str).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    }
+
+    function highlightMatch(text, query) {
+      const safeText = String(text || "");
+      if (!query) return safeText;
+      const terms = query
+        .trim()
+        .split(/\s+/)
+        .filter(Boolean)
+        .map(escapeRegExp);
+
+      if (terms.length === 0) return safeText;
+
+      const accentMap = {
+        a: "[aáàäâ]",
+        e: "[eéèëê]",
+        i: "[iíìïî]",
+        o: "[oóòöô]",
+        u: "[uúùüû]",
+        n: "[nñ]"
+      };
+
+      const pattern = terms
+        .map(term =>
+          normalizeText(term)
+            .split("")
+            .map(ch => accentMap[ch] || escapeRegExp(ch))
+            .join("")
+        )
+        .join("|");
+
+      return safeText.replace(new RegExp("(" + pattern + ")", "gi"), "<mark>$1</mark>");
+    }
+
+    function renderChips() {
+      chipsCounter.textContent = SUGGESTED_CHIPS.length + " términos clave";
+      chipsContainer.innerHTML = SUGGESTED_CHIPS.map(chip => {
+        const isActive = normalizeText(searchQuery) === normalizeText(chip);
+        return '<button class="chip ' + (isActive ? "active" : "") + '" data-chip="' + chip.replace(/"/g, "&quot;") + '">' + chip + "</button>";
+      }).join("");
+    }
+
+    function renderResults() {
+      const normalizedQuery = normalizeText(searchQuery);
+      const tokens = normalizedQuery.split(/\s+/).filter(Boolean);
+
+      const filtered = CRITERIOS.filter(item => {
+        if (activeFramework !== "ALL" && item.marco !== activeFramework) return false;
+        if (tokens.length === 0) return true;
+
+        const blob = normalizeText(
+          [
+            item.marco,
+            item.codigo,
+            item.enfoque,
+            item.titulo,
+            item.objetivo,
+            item.evidencias.join(" "),
+            item.tecnica,
+            item.riesgo,
+            item.keywords.join(" ")
+          ].join(" ")
+        );
+        return tokens.every(token => blob.includes(token));
+      });
+
+      const scopeText = activeFramework === "ALL" ? "3 marcos" : activeFramework;
+      resultsCount.innerHTML = normalizedQuery
+        ? "<strong>" + filtered.length + "</strong> ficha(s) · " + scopeText
+        : "<strong>" + filtered.length + "</strong> fichas · " + scopeText;
+
+      if (filtered.length === 0) {
+        resultsContainer.innerHTML =
+          '<div class="empty-state">' +
+          "<p>No se encontraron fichas para \"<strong>" + searchQuery + "</strong>\" en " + scopeText + ".</p>" +
+          '<p style="margin-top: 6px; font-size: 0.85rem; color: var(--text-muted);">' +
+          "Prueba otro término del índice o cambia el filtro a <strong>Todos los marcos</strong>." +
+          "</p></div>";
+        return;
+      }
+
+      const groups = {};
+      filtered.forEach(item => {
+        if (!groups[item.marco]) groups[item.marco] = [];
+        groups[item.marco].push(item);
+      });
+
+      resultsContainer.innerHTML = Object.entries(groups)
+        .map(([marco, items]) => {
+          const dotClass = marco === "OWASP Top 10" ? "dot-owasp" : marco === "ISO/IEC 27034" ? "dot-iso" : "dot-cmmi";
+          const cardsHtml = items
+            .map(item => {
+              const titleHtml = highlightMatch(item.titulo, searchQuery);
+              const objHtml = highlightMatch(item.objetivo, searchQuery);
+              const evHtml = item.evidencias
+                .map(ev => "<li>" + highlightMatch(ev, searchQuery) + "</li>")
+                .join("");
+              const tecHtml = highlightMatch(item.tecnica, searchQuery);
+              const riskHtml = highlightMatch(item.riesgo, searchQuery);
+              const kwHtml = highlightMatch(item.keywords.join(" · "), searchQuery);
+              const citeText = (item.codigo + " — " + item.titulo).replace(/"/g, "&quot;");
+
+              return (
+                '<article class="card" data-marco="' + item.marco + '">' +
+                '<div class="card-top">' +
+                '<div class="meta-left">' +
+                '<span class="code-badge">' + highlightMatch(item.codigo, searchQuery) + "</span>" +
+                '<span class="focus-tag">' + item.enfoque + "</span>" +
+                "</div>" +
+                '<button class="copy-btn" data-cite="' + citeText + '" title="Copiar numeral y título">Copiar cita</button>' +
+                "</div>" +
+                '<h3 class="card-title">' + titleHtml + "</h3>" +
+                '<div class="field-block"><span class="field-label">Objetivo de control</span>' + objHtml + "</div>" +
+                '<div class="field-block"><span class="field-label">Evidencia esperada en auditoría</span><ul class="evidence-list">' + evHtml + "</ul></div>" +
+                '<div class="field-block"><span class="field-label">Prueba / Técnica recomendada</span>' + tecHtml + "</div>" +
+                '<div class="field-block risk-block"><span class="field-label">Riesgo asociado</span>' + riskHtml + "</div>" +
+                '<div class="card-keywords"><span>Palabras clave:</span> ' + kwHtml + "</div>" +
+                "</article>"
+              );
+            })
+            .join("");
+
+          return (
+            '<section class="group-section">' +
+            '<div class="group-header">' +
+            '<h2 class="group-title" data-marco="' + marco + '"><span class="dot ' + dotClass + '"></span>' + marco + "</h2>" +
+            '<span class="group-count">' + items.length + " ficha(s)</span>" +
+            "</div>" +
+            '<div class="cards-grid">' + cardsHtml + "</div>" +
+            "</section>"
+          );
+        })
+        .join("");
+    }
+
+    function updateUI() {
+      const hasQuery = searchQuery.length > 0;
+      clearBtn.style.display = hasQuery ? "block" : "none";
+      const kbd = document.querySelector(".kbd-hint");
+      if (kbd) kbd.style.display = hasQuery ? "none" : "block";
+      renderChips();
+      renderResults();
+    }
+
+    tabsContainer.addEventListener("click", e => {
+      const btn = e.target.closest(".seg-btn");
+      if (!btn) return;
+      document.querySelectorAll(".seg-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      activeFramework = btn.dataset.framework;
+      updateUI();
+    });
+
+    searchInput.addEventListener("input", e => {
+      searchQuery = e.target.value;
+      updateUI();
+    });
+
+    clearBtn.addEventListener("click", () => {
+      searchQuery = "";
+      searchInput.value = "";
+      searchInput.focus();
+      updateUI();
+    });
+
+    chipsContainer.addEventListener("click", e => {
+      const chip = e.target.closest(".chip");
+      if (!chip) return;
+      const val = chip.dataset.chip;
+      searchQuery = normalizeText(searchQuery) === normalizeText(val) ? "" : val;
+      searchInput.value = searchQuery;
+      updateUI();
+    });
+
+    resultsContainer.addEventListener("click", e => {
+      const copyBtn = e.target.closest(".copy-btn");
+      if (copyBtn) {
+        const text = copyBtn.dataset.cite;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).catch(() => {});
+        }
+        const prev = copyBtn.textContent;
+        copyBtn.textContent = "Copiado ✓";
+        copyBtn.classList.add("copied");
+        setTimeout(() => {
+          copyBtn.textContent = prev;
+          copyBtn.classList.remove("copied");
+        }, 1400);
+      }
+    });
+
+    document.addEventListener("keydown", e => {
+      if (e.key === "/" && document.activeElement !== searchInput) {
+        e.preventDefault();
+        searchInput.focus();
+      } else if (e.key === "Escape" && document.activeElement === searchInput) {
+        searchQuery = "";
+        searchInput.value = "";
+        updateUI();
+      }
+    });
+
+    updateUI();
+  </script>
+</body>
+</html>
